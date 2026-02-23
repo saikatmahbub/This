@@ -1,0 +1,302 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>লাশেদের ডায়েরি | সৈকত মাহবুব</title>
+    
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/10.10.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.10.0/firebase-database-compat.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tiro+Bangla&family=Orbitron:wght@400;700;900&display=swap');
+        
+        :root {
+            --bg: #050505; 
+            --danger: #ff2a2a; 
+            --danger-glow: rgba(255, 42, 42, 0.6);
+            --text: #e0e0e0;
+            --card-bg: rgba(20, 5, 5, 0.85);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            background-color: var(--bg); 
+            color: var(--text);
+            font-family: 'Tiro Bangla', serif; 
+            overflow-x: hidden;
+        }
+
+        #particle-canvas { position: fixed; top: 0; left: 0; z-index: -1; width: 100vw; height: 100vh; }
+
+        .lava-text {
+            font-size: 1.5em; font-weight: bold; text-align: center; padding: 30px 20px;
+            color: #ffcc00;
+            background: linear-gradient(180deg, #ffffff 0%, #ffcc00 35%, #ff2a2a 75%, #8b0000 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 2px rgba(0,0,0,0.8)) drop-shadow(0 0 15px rgba(255, 42, 42, 0.8));
+            animation: burn-flicker 1.5s infinite alternate; line-height: 1.5;
+        }
+
+        @keyframes burn-flicker {
+            0% { filter: drop-shadow(0 4px 2px rgba(0,0,0,0.8)) drop-shadow(0 0 10px rgba(255, 42, 42, 0.6)); }
+            50% { filter: drop-shadow(0 4px 2px rgba(0,0,0,0.8)) drop-shadow(0 0 25px rgba(255, 100, 0, 0.9)); }
+            100% { filter: drop-shadow(0 4px 2px rgba(0,0,0,0.8)) drop-shadow(0 0 15px rgba(255, 42, 42, 0.8)); }
+        }
+
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; display: grid; gap: 30px; padding-bottom: 80px; }
+        @media (min-width: 768px) { .container { grid-template-columns: 1fr 1fr; } }
+
+        .section-card {
+            background: var(--card-bg); border: 1px solid var(--danger);
+            border-radius: 12px; padding: 25px; box-shadow: 0 0 20px rgba(255, 42, 42, 0.2);
+            backdrop-filter: blur(10px); animation: pulse-border 3s infinite alternate;
+        }
+
+        @keyframes pulse-border {
+            0% { box-shadow: inset 0 0 10px rgba(255,42,42,0.1), 0 0 15px rgba(255,42,42,0.2); }
+            100% { box-shadow: inset 0 0 20px rgba(255,42,42,0.3), 0 0 30px rgba(255,42,42,0.5); border-color: #ff5555; }
+        }
+
+        h2 {
+            font-family: 'Orbitron', sans-serif; color: var(--danger); text-align: center;
+            margin-bottom: 20px; text-shadow: 0 0 10px var(--danger); letter-spacing: 1px;
+            border-bottom: 1px dashed var(--danger); padding-bottom: 10px;
+        }
+
+        .quote-list { list-style: none; margin-bottom: 20px; max-height: 300px; overflow-y: auto; }
+        .quote-item { background: rgba(255, 42, 42, 0.1); border-left: 3px solid var(--danger); padding: 12px; margin-bottom: 10px; border-radius: 4px; font-size: 1.1em; }
+        .input-group { display: flex; gap: 10px; margin-top: 15px; }
+        input[type="text"] { flex: 1; padding: 10px; background: rgba(0,0,0,0.6); border: 1px solid #444; color: #fff; border-radius: 5px; font-family: 'Tiro Bangla', serif; font-size: 1em; }
+        input[type="text"]:focus { outline: none; border-color: var(--danger); box-shadow: 0 0 10px rgba(255,42,42,0.3); }
+
+        button { background: var(--danger); color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; font-family: 'Orbitron', sans-serif; transition: 0.3s; box-shadow: 0 0 15px var(--danger-glow); }
+        button:hover { background: #ff0000; box-shadow: 0 0 25px var(--danger); transform: scale(1.05); }
+
+        .question { margin-bottom: 15px; font-size: 1.1em; }
+        .options { display: flex; gap: 15px; margin-top: 5px; }
+        .radio-label { display: flex; align-items: center; gap: 5px; cursor: pointer; background: rgba(0,0,0,0.5); padding: 5px 10px; border-radius: 5px; border: 1px solid #333; transition: 0.3s; }
+        .radio-label:hover { border-color: var(--danger); }
+        input[type="radio"] { accent-color: var(--danger); cursor: pointer; }
+
+        .result-box { margin-top: 25px; padding: 20px; background: rgba(255, 42, 42, 0.15); border: 1px solid var(--danger); border-radius: 8px; text-align: center; animation: fadeIn 1s; }
+        .result-text { font-size: 1.2em; line-height: 1.6; }
+        .result-percent { font-size: 2em; font-weight: bold; color: var(--danger); text-shadow: 0 0 10px var(--danger); font-family: 'Orbitron', sans-serif;}
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .signature { margin-top: 20px; font-style: italic; color: #ffaaaa; text-align: right; font-size: 0.9em; }
+
+        /* Music Player Styles */
+        .music-control {
+            position: fixed; bottom: 20px; right: 20px; z-index: 1000;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .music-btn {
+            width: 50px; height: 50px; border-radius: 50%;
+            background: rgba(0, 0, 0, 0.8); border: 2px solid var(--danger);
+            color: var(--danger); font-size: 1.5em; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; animation: pulse-music 2s infinite; box-shadow: 0 0 20px rgba(255, 42, 42, 0.4);
+        }
+        .music-label {
+            background: var(--danger); color: black; padding: 5px 10px; border-radius: 10px;
+            font-family: 'Orbitron', sans-serif; font-size: 0.7em; font-weight: bold;
+            opacity: 0; transition: 0.5s; pointer-events: none;
+        }
+        .music-control:hover .music-label { opacity: 1; }
+
+        @keyframes pulse-music {
+            0% { transform: scale(1); box-shadow: 0 0 10px var(--danger); }
+            50% { transform: scale(1.1); box-shadow: 0 0 30px var(--danger); }
+            100% { transform: scale(1); box-shadow: 0 0 10px var(--danger); }
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #111; }
+        ::-webkit-scrollbar-thumb { background: var(--danger); border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <canvas id="particle-canvas"></canvas>
+    <div id="root"></div>
+
+    <script>
+        // --- Firebase Initialization ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyBSGiTFFUTnkH9wwMUwtD5dwQrxNvsPpn4",
+            authDomain: "my-bcs-journey.firebaseapp.com",
+            projectId: "my-bcs-journey",
+            storageBucket: "my-bcs-journey.firebasestorage.app",
+            messagingSenderId: "539246735480",
+            appId: "1:539246735480:web:ac434a2a6b2d6fb55abd8d"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+    </script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const defaultQuotes = [
+            "১. লাশটি আজও তার খুনীকে ভালোবাসে।",
+            "২. তুমি আসবেই, হয়তো মোর টানে, কিংবা আগরবাতির ঘ্রাণে।"
+        ];
+
+        const questionsData = [
+            "১. আপনি ভালোবাসেন, কিন্তু সে বাসে না? 💔",
+            "২. আপনি ভালোবাসেন, সে অন্যকে ভালোবাসে! 🥺",
+            "৩. ভালোও বাসে না, দূরেও ঠেলে না? 🥀",
+            "৪. ভালোবাসে, কিন্তু অধিকার দেয় না। 💔",
+            "৫. ভালোবাসেন যে সেটা সে জানেও না। 🥺"
+        ];
+
+        // Sad Music URL (Copyright free placeholder)
+        const MUSIC_URL = "https://cdn.pixabay.com/audio/2022/10/05/audio_6e13813898.mp3"; 
+        // আপনি চাইলে এখানে আপনার পছন্দের গানের ডাইরেক্ট .mp3 লিংক বসাতে পারেন।
+
+        function App() {
+            const [quotes, setQuotes] = useState([]);
+            const [newQuote, setNewQuote] = useState("");
+            const [answers, setAnswers] = useState({});
+            const [result, setResult] = useState(null);
+            
+            // Audio State
+            const [isPlaying, setIsPlaying] = useState(false);
+            const audioRef = useRef(null);
+
+            // Fetch Data
+            useEffect(() => {
+                const quotesRef = db.ref('corpse_diary_quotes');
+                quotesRef.on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    if (data) {
+                        setQuotes(Object.values(data));
+                    } else {
+                        setQuotes(defaultQuotes);
+                        defaultQuotes.forEach(q => db.ref('corpse_diary_quotes').push(q));
+                    }
+                });
+
+                // Particles
+                const canvas = document.getElementById('particle-canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+                const particles = [];
+                class Particle {
+                    constructor() {
+                        this.x = Math.random() * canvas.width; this.y = Math.random() * canvas.height;
+                        this.size = Math.random() * 2; this.speedY = Math.random() * -1 - 0.2;
+                        this.opacity = Math.random();
+                    }
+                    update() { this.y += this.speedY; if (this.y < 0) { this.y = canvas.height; this.x = Math.random() * canvas.width; } }
+                    draw() { ctx.fillStyle = `rgba(255, 42, 42, ${this.opacity})`; ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill(); }
+                }
+                for(let i=0; i<80; i++) particles.push(new Particle());
+                let animationFrameId;
+                const animate = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); particles.forEach(p => { p.update(); p.draw(); }); animationFrameId = requestAnimationFrame(animate); };
+                animate();
+                const handleResize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+                window.addEventListener('resize', handleResize);
+                return () => { cancelAnimationFrame(animationFrameId); window.removeEventListener('resize', handleResize); };
+            }, []);
+
+            // Audio Toggle Handler
+            const toggleMusic = () => {
+                if (isPlaying) {
+                    audioRef.current.pause();
+                } else {
+                    audioRef.current.play().catch(e => console.log("Audio play failed:", e));
+                }
+                setIsPlaying(!isPlaying);
+            };
+
+            const handleAddQuote = (e) => {
+                e.preventDefault();
+                if (newQuote.trim() !== "") {
+                    db.ref('corpse_diary_quotes').push(`${quotes.length + 1}. ${newQuote}`);
+                    setNewQuote("");
+                }
+            };
+
+            const handleAnswer = (index, value) => { setAnswers({ ...answers, [index]: value }); };
+
+            const calculateResult = () => {
+                if (Object.keys(answers).length < questionsData.length) {
+                    alert("সবগুলো প্রশ্নের উত্তর দিন ভাই/বোন। লাশ হতেও ডেডিকেশন লাগে!"); return;
+                }
+                let yesCount = Object.values(answers).filter(val => val === 'yes').length;
+                setResult((yesCount / questionsData.length) * 100);
+            };
+
+            return (
+                <div>
+                    <audio ref={audioRef} loop src={MUSIC_URL} />
+                    
+                    <div className="music-control" onClick={toggleMusic}>
+                        <div className="music-label">{isPlaying ? "PAUSE MUSIC" : "PLAY SAD MUSIC"}</div>
+                        <div className="music-btn">
+                            {isPlaying ? "🔇" : "🎵"}
+                        </div>
+                    </div>
+
+                    <div className="lava-text">
+                        "বেওয়ারিশ লাশের মতো মরে পড়ে ছিলাম তোমার হৃদয়ের মর্গে। <br/> 
+                        ভালো তো বাসলেই না। অন্তত পরিচিত বলে লাশটা তো শনাক্ত করতে পারতে! 💔😊"
+                    </div>
+
+                    <div className="container">
+                        <div className="section-card">
+                            <h2>[ লাশেদের ডায়েরি ]</h2>
+                            <ul className="quote-list">
+                                {quotes.map((quote, idx) => (
+                                    <li key={idx} className="quote-item">{quote}</li>
+                                ))}
+                            </ul>
+                            <form onSubmit={handleAddQuote} className="input-group">
+                                <input type="text" placeholder="নতুন কোনো আর্তনাদ লিখুন..." value={newQuote} onChange={(e) => setNewQuote(e.target.value)} />
+                                <button type="submit">যুক্ত করুন</button>
+                            </form>
+                        </div>
+
+                        <div className="section-card">
+                            <h2>[ লাশ ক্যালকুলেটর ]</h2>
+                            <div className="questions-container">
+                                {questionsData.map((q, idx) => (
+                                    <div key={idx} className="question">
+                                        <p>{q}</p>
+                                        <div className="options">
+                                            <label className="radio-label"><input type="radio" name={`q-${idx}`} onChange={() => handleAnswer(idx, 'yes')} /> হ্যাঁ</label>
+                                            <label className="radio-label"><input type="radio" name={`q-${idx}`} onChange={() => handleAnswer(idx, 'no')} /> না</label>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                            
+                            <button onClick={calculateResult} style={{width: '100%', marginTop: '15px'}}>ফলাফল দেখুন</button>
+
+                            {result !== null && (
+                                <div className="result-box">
+                                    <p className="result-text">লাশটি এখনো ফলাফল দেখার অপেক্ষায় বসে আছে। 😞</p>
+                                    <p className="result-percent">অভিনন্দন, আপনি {result}% লাশ।</p>
+                                    <div className="signature">
+                                        - লাশটি আজও তার খুনীকে ভালোবাসে<br/>
+                                        <strong>সৈকত মাহবুব</strong>, লাশ কমিটির সভাপতি।
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
